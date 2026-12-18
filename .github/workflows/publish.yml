@@ -1,0 +1,62 @@
+# Publishes two versions of the site to GitHub Pages:
+#   main branch -> https://<user>.github.io/<repo>/           (production, public link)
+#   dev branch  -> https://<user>.github.io/<repo>/<DEV_PATH>/ (work version, hidden link)
+# Runs on every push to main or dev. The result is written to the gh-pages branch,
+# which GitHub Pages serves ("Deploy from a branch" -> gh-pages).
+name: Publish site
+
+on:
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-site
+  cancel-in-progress: false
+
+env:
+  DEV_PATH: dev-93fe2c1c
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get production version (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+
+      - name: Get work version (dev)
+        uses: actions/checkout@v4
+        continue-on-error: true # dev may not exist yet
+        with:
+          ref: dev
+          path: dev
+
+      - name: Build combined site
+        run: |
+          mkdir -p public
+          cp -r main/site/. public/
+          if [ -d dev/site ]; then
+            mkdir -p "public/$DEV_PATH"
+            cp -r dev/site/. "public/$DEV_PATH/"
+            # Ask search engines not to index the work version
+            sed -i 's#<head>#<head>\n  <meta name="robots" content="noindex, nofollow">#' "public/$DEV_PATH/index.html" || true
+          fi
+          touch public/.nojekyll
+
+      - name: Push to gh-pages branch
+        working-directory: public
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Publish ${GITHUB_REF_NAME}@${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

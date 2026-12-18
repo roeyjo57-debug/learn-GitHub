@@ -7,6 +7,12 @@
   <style>
     body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 4rem auto; padding: 0 1rem; line-height: 1.6; }
     .badge { display: inline-block; padding: .2rem .6rem; border-radius: 1rem; background: #bf8700; color: #fff; font-size: .9rem; }
+    h1, p { opacity: 0; animation: rise .8s ease-out forwards; }
+    p { animation-delay: .3s; }
+    .badge { animation: pulse 2s ease-in-out infinite; }
+    @keyframes rise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+    @media (prefers-reduced-motion: reduce) { h1, p, .badge { animation: none; opacity: 1; } }
   </style>
 </head>
 <body>
